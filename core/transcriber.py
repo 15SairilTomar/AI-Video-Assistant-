@@ -1,26 +1,26 @@
-import os
-import whisper
+import io
 
-WHSIPER_MODEL = os.getenv("WHISPER_MODEL", "base")
-_model = None
-def load_model():
-    global _model
-    if _model is None:
-        print(f"Loading WHISPER Model...")
-        _model = whisper.load_model(WHSIPER_MODEL)
-        print("Whisper model loaded successfully...")
+from groq import Groq
+from pydub import AudioSegment
 
-    return _model
+MODEL = "whisper-large-v3-turbo"
+def transcribe_chunk(client: Groq, path: str) -> str:
+   
+    audio = AudioSegment.from_file(path).set_channels(1).set_frame_rate(16000)
+    buffer = io.BytesIO()
+    audio.export(buffer, format="mp3", bitrate="64k")
 
-def transcribe_chunk(chunk_path : str) -> str:
-    model = load_model()
-    result = model.transcribe(chunk_path)
-    return result['text']
-def transcribe_all(chunks : list) -> str:
-    full_transcript = ""
-    for i, chunk in enumerate(chunks):
-        print(f"Transcribing chunk {i+1}...")
-        text = transcribe_chunk(chunk)
-        full_transcript += text + " "
-    print("Transcription completed")
-    return full_transcript
+    response = client.audio.transcriptions.create(
+        file=("chunk.mp3", buffer.getvalue()),
+        model=MODEL,
+    )
+    return response.text.strip()
+
+
+def transcribe_all(chunks: list) -> str:
+    client = Groq(max_retries=5)  
+    parts = []
+    for i, path in enumerate(chunks, start=1):
+        print(f"Transcribing chunk {i}/{len(chunks)}")
+        parts.append(transcribe_chunk(client, path))
+    return " ".join(parts)
