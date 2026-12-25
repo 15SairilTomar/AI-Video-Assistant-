@@ -16,13 +16,14 @@ from utils.audio_processor import process_input
 
 st.set_page_config(page_title="AI Video Assistant", page_icon="🎬", layout="centered")
 
+
 def run_pipeline(source: str, status) -> dict:
     def step(message: str):
         status.update(label=message)
         status.write(message)
 
     step("Processing audio")
-
+    # the chunk files only exist inside this block
     with process_input(source) as chunks:
         step("Transcribing")
         transcript = transcribe_all(chunks)
@@ -78,27 +79,25 @@ st.session_state.setdefault("messages", [])
 # ---------- Sidebar: input ----------
 with st.sidebar:
     st.header("Add a video")
-    mode = st.radio("Source", ["YouTube URL", "Upload file", "Local path"])
+    mode = st.radio("Source", ["YouTube URL", "Upload file"])
 
-    url, uploaded, local_path = "", None, ""
+    url, uploaded = "", None
     if mode == "YouTube URL":
         url = st.text_input("YouTube URL", placeholder="https://youtube.com/watch?v=...")
-    elif mode == "Upload file":
+    else:
         uploaded = st.file_uploader(
             "Audio or video file",
             type=["mp4", "mkv", "mov", "webm", "mp3", "wav", "m4a"],
         )
-    else:
-        local_path = st.text_input("Path on the machine running this app")
 
     analyze = st.button("Analyze video", type="primary", use_container_width=True)
 
 # ---------- Run the pipeline ----------
 if analyze:
-    source = (url or local_path).strip().strip('"')
+    source = url.strip()
 
-    if not source and uploaded is None:
-        st.warning("Add a URL, file or path first.")
+    if uploaded is None and not source.startswith(("http://", "https://")):
+        st.warning("Add a YouTube URL or upload a file first.")
     else:
         temp_path = None
         st.session_state.result = None
