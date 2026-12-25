@@ -79,7 +79,8 @@ st.session_state.setdefault("messages", [])
 # ---------- Sidebar: input ----------
 with st.sidebar:
     st.header("Add a video")
-    mode = st.radio("Source", ["YouTube URL", "Upload file"])
+    mode = st.radio("Source", ["Upload file", "YouTube URL"])
+    st.caption("YouTube links may not work on this hosted demo. Uploading a file is recommended.")
 
     url, uploaded = "", None
     if mode == "YouTube URL":
